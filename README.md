@@ -100,13 +100,19 @@ Los temas marcados como *(pendiente)* aún no se han visto en clase.
   [`simulaciones/espines/`](simulaciones/espines/): dos, tres y
   cuatro espines con el método QR, niveles degenerados y espín total
 
-### 5. Ceros y mínimos *(pendiente)*
+### 5. Ceros y mínimos
 
-- Ecuaciones no lineales en una variable
-- Ceros de polinomios
-- Sistemas de ecuaciones no lineales
-- Minimización en una y en varias dimensiones
-- **Proyecto:** extremizar la acción en mecánica clásica
+- Motivación: ecuaciones no lineales en física (van der Waals, pozo
+  cuadrado finito, fuerza gravitacional de dos masas) y los problemas
+  a resolver — [unidad 11](unidades/11_ceros_y_minimos/)
+- Ecuaciones no lineales en una variable: condición de una raíz,
+  orden de convergencia y criterios de paro, iteración de punto fijo,
+  bisección, Newton, secante y Ridders; resumen de los métodos —
+  [unidad 11](unidades/11_ceros_y_minimos/)
+- Ceros de polinomios *(pendiente)*
+- Sistemas de ecuaciones no lineales *(pendiente)*
+- Minimización en una y en varias dimensiones *(pendiente)*
+- **Proyecto:** extremizar la acción en mecánica clásica *(pendiente)*
 
 ### 6. Aproximación *(pendiente)*
 
