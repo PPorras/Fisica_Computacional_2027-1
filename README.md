@@ -109,7 +109,10 @@ Los temas marcados como *(pendiente)* aún no se han visto en clase.
   orden de convergencia y criterios de paro, iteración de punto fijo,
   bisección, Newton, secante y Ridders; resumen de los métodos —
   [unidad 11](unidades/11_ceros_y_minimos/)
-- Ceros de polinomios *(pendiente)*
+- Ceros de polinomios: mal condicionamiento (polinomio de Wilkinson),
+  regla de Horner, raíces de los polinomios de Legendre con Newton,
+  deflación y la matriz compañera —
+  [unidad 11](unidades/11_ceros_y_minimos/)
 - Sistemas de ecuaciones no lineales *(pendiente)*
 - Minimización en una y en varias dimensiones *(pendiente)*
 - **Proyecto:** extremizar la acción en mecánica clásica *(pendiente)*

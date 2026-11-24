@@ -14,10 +14,14 @@
   error real; el método de bisección, su convergencia y cuándo falla;
   el método de Newton, su convergencia cuadrática, raíces múltiples y
   otros problemas; el método de la secante y su orden de convergencia
-  (la razón áurea); el método de Ridders; y un resumen y comparación
-  de los cinco métodos.
-- La mayor parte de este material se ha tomado de las secciones 5.1 y
-  5.2 de [1].
+  (la razón áurea); el método de Ridders; un resumen y comparación
+  de los cinco métodos; los ceros de polinomios: su mal
+  condicionamiento (raíces dobles y el polinomio de Wilkinson), la
+  regla de Horner y el límite que impone el redondeo, las raíces de los
+  polinomios de Legendre con Newton, Newton con deflación y raíces
+  complejas, y todas las raíces a la vez con la matriz compañera.
+- La mayor parte de este material se ha tomado de las secciones 5.1 a
+  5.3 de [1].
 
 ## Notación
 
@@ -1693,6 +1697,429 @@ puede usar un método **híbrido**, que da pasos de Newton mientras se
 queden dentro del intervalo y de bisección cuando no (problema 5.7 de
 [1]).
 
+## Ceros de polinomios
+
+Un caso especial de una ecuación no lineal en una variable es una
+ecuación **polinomial**:
+
+```math
+c_0 + c_1 x + c_2 x^2 + c_3 x^3 + \cdots + c_{n-1} x^{n-1} = 0.
+```
+
+Por el teorema fundamental del álgebra, un polinomio de grado $n - 1$
+tiene $n - 1$ raíces (contando multiplicidades y raíces complejas). El
+problema ya es distinto del de la sección anterior, donde buscábamos
+una o dos raíces: aquí puede haber muchas, y queremos todas.
+
+En [`fiscomp/polinomios.py`](../../fiscomp/polinomios.py) un polinomio
+se guarda como la lista de sus coeficientes **empezando por el término
+constante**, `c = [c0, c1, ..., cn]`, así que `c[k]` es el coeficiente
+de $`x^k`$.
+
+### Los retos
+
+**Raíces múltiples.** Ya vimos (sección "Raíces múltiples y otros
+problemas") que en una raíz múltiple $`f'(x^*) = 0`$, así que, con la
+definición de la sección "Condición", el problema está **siempre** mal
+condicionado: los métodos con intervalo pueden no servir y Newton se
+vuelve lento. Por lo que vimos de álgebra lineal (unidad 09), ya sabemos
+qué quiere decir "mal condicionado": si cambiamos un poco los
+coeficientes del problema, la solución cambia mucho. Por ejemplo,
+
+```math
+x^2 - 4x + 4 = 0
+```
+
+tiene una raíz doble, $`x^* = 2`$, porque es $`(x - 2)^2 = 0`$. Si
+cambiamos el último coeficiente en 0.25% (parte 1 de
+[`polinomios_mal_condicionados.py`](polinomios_mal_condicionados.py)):
+
+| ecuación | raíces | cambio en las raíces |
+|---|---|---|
+| $`x^2 - 4x + 4 = 0`$ | $2$, $2$ | |
+| $`x^2 - 4x + 3.99 = 0`$ | $1.9$, $2.1$ | 5% |
+| $`x^2 - 4x + 4.01 = 0`$ | $`2 - 0.1i`$, $`2 + 0.1i`$ | ¡ya no son reales! |
+
+En el segundo caso las raíces se movieron veinte veces más que el
+coeficiente. En el tercero, un cambio igual de pequeño convirtió la
+raíz doble real en un par de raíces complejas conjugadas. (Python tiene
+números complejos: `complex(2.0, 0.1)` o `2 + 0.1j`, con `j` como
+unidad imaginaria.)
+
+**El polinomio de Wilkinson.** No hace falta una raíz múltiple para que
+haya problemas. El famoso polinomio de Wilkinson es
+
+```math
+W(x) = \prod_{k=1}^{20} (x - k) = (x - 1)(x - 2)\cdots(x - 20)
+     = x^{20} - 210\,x^{19} + 20\,615\,x^{18} - \cdots + 2\,432\,902\,008\,176\,640\,000,
+```
+
+con las 20 raíces $`x^* = 1, 2, \ldots, 20`$, bien separadas. Uno
+esperaría que un cambio pequeñísimo en los coeficientes casi no las
+moviera. Wilkinson cambió el coeficiente de $`x^{19}`$ de $-210$ a
+
+```math
+-210 - 2^{-23} = -210.0000001192093,
+```
+
+un cambio relativo de $`5.7 \times 10^{-10}`$. El resultado (parte 4
+del script y la figura de
+[`graficar_wilkinson.gp`](graficar_wilkinson.gp), como la figura 5.12
+de [1]) es dramático: diez raíces se vuelven complejas, en cinco
+pares conjugados con partes imaginarias grandes:
+
+| raíces originales | raíces con $`c_{19} = -210 - 2^{-23}`$ |
+|---|---|
+| 1, 2, 3, 4, 5 | 1, 2, 3, 4, 5 (a 6 cifras) |
+| 6, 7, 8, 9 | 6.000006, 6.9997, 8.0072, 8.9175 |
+| 10, 11 | $`10.0953 \pm 0.6431\,i`$ |
+| 12, 13 | $`11.7936 \pm 1.6522\,i`$ |
+| 14, 15 | $`13.9923 \pm 2.5188\,i`$ |
+| 16, 17 | $`16.7307 \pm 2.8126\,i`$ |
+| 18, 19 | $`19.5024 \pm 1.9403\,i`$ |
+| 20 | 20.8469 |
+
+(La tabla solo ordena las raíces por su parte real: no dice en cuál
+se convirtió cada raíz original.) Según [1], las que más se mueven son
+las que eran 15 y 16. Es importante
+entender que **esto no es un error del método** para encontrar raíces:
+son las raíces verdaderas del polinomio perturbado, que resultan muy
+distintas de las del polinomio original. (Las obtuvimos con Newton y
+deflación, que veremos más abajo; desde dos puntos iniciales distintos
+coinciden a unas cuatro cifras.)
+
+Hay algo todavía peor. Los coeficientes de $W$ llegan a
+$`20! \approx 2.4 \times 10^{18}`$, más que $`2^{53} \approx 9.0 \times 10^{15}`$,
+así que no todos caben exactos en un `float` (unidad 06). En Python
+los `int` no tienen límite de tamaño, así que podemos calcularlos
+exactos con `coeficientes_desde_raices(range(1, 21))`; al convertirlos
+a `float`, 5 de los 21 cambian (los de $`x^3`$ a $`x^7`$), con un
+cambio relativo de alrededor de $`10^{-16}`$ (parte 2). Es decir: ni
+siquiera podemos escribir **exactamente** el polinomio de Wilkinson en
+punto flotante, y ya vimos que cambios pequeños en los coeficientes
+mueven mucho las raíces.
+
+**La lección.** Encontrar las raíces a partir de los coeficientes puede
+ser un problema muy mal condicionado, así que hay que evitarlo cuando
+se pueda. El de Wilkinson es un ejemplo extremo, pero la idea general
+es tener cuidado con los pasos matemáticos previos que llevan a un
+problema polinomial: muchas veces el polinomio se puede evaluar sin
+pasar por sus coeficientes (como haremos con los polinomios de
+Legendre).
+
+### Evaluar un polinomio: la regla de Horner
+
+Antes de buscar raíces hay que saber evaluar el polinomio. Calcular
+cada potencia $`x^k`$ por separado (multiplicando $x$ por sí misma) es
+caro: $`1 + 2 + \cdots + (n - 1) = n(n-1)/2`$ multiplicaciones para un
+polinomio de grado $n$. Es mejor agrupar así (**regla de Horner**,
+problema 2.11 de [1]):
+
+```math
+p(x) = c_0 + x\Big(c_1 + x\big(c_2 + x(c_3 + \cdots + x(c_{n-1} + x\,c_n)\cdots)\big)\Big),
+```
+
+y evaluar de adentro hacia afuera, de derecha a izquierda en la lista
+de coeficientes: se empieza con $p = c_n$ y en cada paso se hace
+$`p \leftarrow p\,x + c_k`$. Son solo $n$ multiplicaciones y no se
+calcula ninguna potencia. En el mismo recorrido se puede acumular la
+derivada (problema 3.11 de [1]): antes de actualizar $p$, se hace
+$`p' \leftarrow p'\,x + p`$. Así, `horner(c, x)` regresa
+$`(p(x), p'(x))`$, justo lo que necesita Newton. Funciona igual con
+$x$ real o complejo.
+
+**¿Cuántas cifras se pueden obtener?** Cada suma de Horner redondea, y
+el error al evaluar es del orden de
+
+```math
+\epsilon_m \sum_{k=0}^{n} |c_k|\,|x|^k,
+```
+
+que puede ser muchísimo mayor que $`|p(x)|`$ cuando los coeficientes
+son grandes y de signos alternados (se cancelan al sumar, como en la
+unidad 06). Cerca de una raíz, $`p(x) \approx p'(x^*)(x - x^*)`$,
+así que **ningún** método que evalúe $p$ de esta forma puede
+garantizar distinguir $x$ de $`x^*`$ si
+
+```math
+|x - x^*| \lesssim \frac{\epsilon_m \sum_k |c_k|\,|x^*|^k}{|p'(x^*)|}.
+```
+
+Es el mismo límite que vimos con la raíz doble de Newton. Para $W$
+(parte 3 de
+[`polinomios_mal_condicionados.py`](polinomios_mal_condicionados.py)):
+
+| $`x^*`$ | $`\epsilon_m \sum_k \lvert c_k\rvert x^k`$ | $`\lvert W'(x^*)\rvert`$ | $`\lvert x - x^*\rvert`$ mínimo |
+|---|---|---|---|
+| 1 | $`1.1 \times 10^{4}`$ | $`1.2 \times 10^{17}`$ | $`9 \times 10^{-14}`$ |
+| 5 | $`2.9 \times 10^{7}`$ | $`3.1 \times 10^{13}`$ | $`9 \times 10^{-7}`$ |
+| 10 | $`1.6 \times 10^{10}`$ | $`1.3 \times 10^{12}`$ | $`1 \times 10^{-2}`$ |
+| 15 | $`1.8 \times 10^{12}`$ | $`1.1 \times 10^{13}`$ | $`2 \times 10^{-1}`$ |
+| 20 | $`7.5 \times 10^{13}`$ | $`1.2 \times 10^{17}`$ | $`6 \times 10^{-4}`$ |
+
+Es una cota pesimista (supone que todos los errores de redondeo se
+suman con el mismo signo), pero el orden de magnitud es correcto: al
+buscar las raíces del $W$ sin perturbar con Newton y deflación desde
+dos puntos iniciales distintos, las raíces mayores que 10 difieren
+desde la segunda o tercera cifra decimal (por ejemplo, 14.99999 y
+14.97611 para la raíz 15). Ese ruido no es un error de Newton: es todo
+lo que se puede sacar de $W$ evaluado en punto flotante. Las raíces
+del $W$ perturbado se mueven mucho más que eso, así que la figura sí es
+confiable.
+
+### Una raíz a la vez: Newton
+
+La manera más fácil de encontrar los ceros de un polinomio es tratarlo
+como cualquier otra ecuación no lineal y usar uno de los cinco métodos
+de la sección anterior. Si tenemos la derivada y empezamos cerca de la
+raíz, Newton es muy rápido. Pero para un polinomio de grado alto hay
+que encontrar muchas raíces, una tras otra, y es crucial tener una
+buena aproximación inicial para **cada** una. Si no, hay que adivinar,
+por ejemplo con una malla de puntos iniciales, y muchos de ellos
+acabarán encontrando la misma raíz otra vez (desperdiciando cómputo);
+peor aún, para estar seguros de encontrar todas, quizá haya que repetir
+todo con una malla más fina.
+
+**Los polinomios de Legendre.** Veamos un caso concreto: las raíces de
+los polinomios de Legendre $`P_n(x)`$, que aparecen en la expansión
+multipolar del electromagnetismo y que obtuvimos (en la unidad 10) al
+ortonormalizar los monomios con Gram-Schmidt. Las necesitaremos más
+adelante, para la cuadratura gaussiana (capítulo 7 de [1]); aquí
+preparamos el terreno. Para evaluarlos **no usamos sus coeficientes**,
+sino la **recurrencia de Bonnet** (ec. 2.86 de [1]),
+
+```math
+P_0(x) = 1, \qquad P_1(x) = x, \qquad
+P_{j+1}(x) = \frac{(2j + 1)\,x\,P_j(x) - j\,P_{j-1}(x)}{j + 1}, \quad j = 1, 2, \ldots, n - 1,
+```
+
+y la derivada a partir de los dos últimos (ec. 2.89 de [1]):
+
+```math
+P_n'(x) = \frac{n\left(P_{n-1}(x) - x\,P_n(x)\right)}{1 - x^2}.
+```
+
+Esto es la función `legendre(n, x)`, que regresa
+$`(P_n(x), P_n'(x))`$. Como nunca construye los coeficientes, no tiene
+los problemas de condición que acabamos de ver.
+
+**Las aproximaciones iniciales.** Los polinomios de Legendre se han
+estudiado muchísimo, y se sabe dónde están sus raíces. Si numeramos las
+$n$ raíces de $`P_n`$ como $`x_i^*`$ con $`i = 0, 1, \ldots, n - 1`$
+(contando desde la mayor), cumplen (ec. 5.67 de [1])
+
+```math
+\cos\left(\frac{2i + 2}{2n + 1}\pi\right) \le x_i^* \le \cos\left(\frac{2i + 1}{2n + 1}\pi\right).
+```
+
+(En [1] las cotas están escritas en el orden contrario; como el coseno
+decrece en $`[0, \pi]`$, el orden correcto es este.) Tomamos como
+aproximación inicial el punto medio de los ángulos (ec. 5.68 de [1]):
+
+```math
+x_i^{(0)} = \cos\left(\frac{4i + 3}{4n + 2}\pi\right).
+```
+
+**Simetría.** Las raíces de $`P_n`$ son simétricas alrededor de cero:
+si $`x^*`$ es raíz, también lo es $`-x^*`$. Así que basta con buscar
+las `n // 2` raíces positivas (la división entera sirve igual para $n$
+par o impar); si $n$ es impar, la raíz que falta es $`x^* = 0`$.
+
+**Implementación.** `raices_legendre(n)` hace justo eso: para cada
+$`i < n/2`$, llama a `newton` (de `fiscomp/raices.py`) con
+$`x_i^{(0)}`$ y guarda la raíz y su negativa. En [1] se escribe una
+versión especial de Newton (`legnewton`) porque `legendre` regresa
+$`P_n`$ y $`P_n'`$ juntos y `newton` los quiere como dos funciones
+distintas. Aquí preferimos reutilizar `newton` con dos `lambda`:
+
+```python
+newton(lambda x: legendre(n, x)[0], lambda x: legendre(n, x)[1], x0)
+```
+
+El precio es que cada iteración calcula la recurrencia dos veces (una
+para $`P_n`$ y otra para $`P_n'`$); para nosotros, la claridad vale más.
+
+**Resultados.** Para $n = 9$ (parte 1 de
+[`raices_polinomios.py`](raices_polinomios.py)) las raíces son
+
+```
+-0.96816024, -0.83603111, -0.61337143, -0.32425342, 0, 0.32425342, 0.61337143, 0.83603111, 0.96816024
+```
+
+iguales a las de [1]. Cada aproximación inicial queda dentro de sus
+cotas, y Newton converge en 3 o 4 iteraciones, con
+$`|P_9(x_i^*)| \lesssim 10^{-14}`$. Las raíces se amontonan cerca de
+los extremos $\pm 1$ (figura de
+[`graficar_legendre.gp`](graficar_legendre.gp)).
+
+**¿Y si usáramos los coeficientes?** La parte 2 hace lo mismo pero
+evaluando $`P_n`$ y $`P_n'`$ con `horner` y los coeficientes de
+$`P_n`$ (calculados con la misma recurrencia, en
+`coeficientes_legendre`). Como $`|P_n(x)| \le 1`$ en $`[-1, 1]`$, en
+las raíces debería dar casi cero:
+
+| $n$ | $`\max_k \lvert c_k\rvert`$ | $`\lvert P_n(x^*)\rvert`$, recurrencia | $`\lvert P_n(x^*)\rvert`$, coeficientes | error de las raíces | Newton no converge |
+|---|---|---|---|---|---|
+| 10 | $`4 \times 10^{2}`$ | $`2 \times 10^{-14}`$ | $`3 \times 10^{-14}`$ | $`3 \times 10^{-16}`$ | 0 de 5 |
+| 20 | $`2 \times 10^{6}`$ | $`3 \times 10^{-14}`$ | $`1 \times 10^{-10}`$ | $`3 \times 10^{-12}`$ | 0 de 10 |
+| 30 | $`7 \times 10^{9}`$ | $`4 \times 10^{-14}`$ | $`7 \times 10^{-7}`$ | $`6 \times 10^{-9}`$ | 0 de 15 |
+| 40 | $`3 \times 10^{13}`$ | $`2 \times 10^{-14}`$ | $`2 \times 10^{-3}`$ | $`8 \times 10^{-7}`$ | 7 de 20 |
+| 50 | $`2 \times 10^{17}`$ | $`5 \times 10^{-14}`$ | $35$ | $`6 \times 10^{-1}`$ | 11 de 25 |
+
+Con la recurrencia, el resultado es igual de bueno para cualquier
+$n$. Con los coeficientes, que crecen y alternan de signo, el error de
+redondeo crece con $n$, hasta que con $n = 50$ "evaluar" $`P_{50}`$ en
+sus raíces da 35 (¡cuando $`|P_{50}| \le 1`$!) y Newton ya no
+encuentra las raíces.
+
+**Newton con deflación.** Con los polinomios de Legendre teníamos
+buenas aproximaciones iniciales. Con un polinomio cualquiera, como el
+de Wilkinson perturbado, no; además, sus raíces pueden ser complejas.
+Una salida (que no viene en [1], aunque se menciona en la nota 63 del
+capítulo 5) es la **deflación**: en cuanto encontramos una raíz $r$,
+dividimos el polinomio entre $(x - r)$ y seguimos buscando en el
+cociente, que ya no tiene a $r$. Así nunca volvemos a encontrar la
+misma raíz. La división, $`p(x) = (x - r)\,q(x) + \text{residuo}`$, se
+hace igualando potencias de $x$ de la más alta a la más baja
+(**división sintética**):
+
+```math
+q_{n-1} = c_n, \qquad q_{k-1} = c_k + r\,q_k \quad (k = n - 1, \ldots, 1).
+```
+
+Es la función `deflacion(c, r)`, y `raices_por_deflacion(c, x0)` repite
+"Newton desde $`x^{(0)}`$, deflación" hasta que queda un polinomio de
+grado 1, cuya raíz es $`-q_0/q_1`$. Dos detalles:
+
+- $`x^{(0)}`$ es **complejo** (por omisión $0.5 + 0.5i$). Python hace
+  aritmética compleja con los mismos `+`, `*` y `/`, así que `horner` y
+  `newton` funcionan sin cambios. Desde un punto real, Newton nunca
+  saldría del eje real y no podría llegar a una raíz compleja.
+- Cada raíz se busca en un polinomio ya dividido varias veces, así que
+  arrastra el error de las raíces anteriores. Conviene encontrar
+  primero las raíces **chicas** (de menor valor absoluto), y por eso
+  $`x^{(0)}`$ está cerca de cero.
+
+Así se calcularon las raíces de Wilkinson de arriba.
+
+### Todas las raíces a la vez: la matriz compañera
+
+Con los polinomios de Legendre no tuvimos que pasar por los
+coeficientes, pero supusimos que teníamos buenas aproximaciones
+iniciales. ¿Y si se trata de un polinomio nuevo, que nadie ha
+estudiado? Hay otra idea, que usa álgebra lineal para encontrar
+**todas** las raíces a la vez. Advertencias desde el principio: este
+método sí necesita los coeficientes (así que todo lo que dijimos de la
+condición aplica), y es más caro que los métodos especiales para
+polinomios, como el de Laguerre (que no veremos).
+
+En la unidad 10 dijimos que **no** hay que calcular los eigenvalores de
+una matriz resolviendo su polinomio característico; ahora sabemos por
+qué: encontrar raíces de polinomios a partir de los coeficientes puede
+estar mal condicionado. Pero nada impide ir en la dirección contraria:
+convertir un polinomio en un problema de eigenvalores y usar los
+métodos de eigenvalores que ya tenemos.
+
+Tomemos un polinomio **mónico** (con coeficiente 1 en la potencia más
+alta):
+
+```math
+p(x) = c_0 + c_1 x + c_2 x^2 + \cdots + c_{n-1} x^{n-1} + x^n.
+```
+
+Si el coeficiente de $`x^n`$ no es 1, se dividen todos los coeficientes
+entre él; las raíces no cambian. Definimos la **matriz compañera**, de
+$n \times n$ (ec. 5.70 de [1]):
+
+```math
+C = \begin{pmatrix}
+0 & 1 & 0 & \cdots & 0 \\
+0 & 0 & 1 & \cdots & 0 \\
+\vdots & \vdots & \vdots & \ddots & \vdots \\
+0 & 0 & 0 & \cdots & 1 \\
+-c_0 & -c_1 & -c_2 & \cdots & -c_{n-1}
+\end{pmatrix}.
+```
+
+Unos en la diagonal de arriba de la principal, los coeficientes con
+signo menos en el último renglón, y ceros en todo lo demás. Su
+propiedad notable: su polinomio característico,
+$`\det(C - \lambda I)`$, es (salvo un signo) justo $p(\lambda)$. Por
+lo tanto, **las raíces de $p$ son los eigenvalores de $C$**: un
+problema no lineal con $n$ raíces se convierte en un problema de
+eigenvalores de $n \times n$.
+
+Probemos la segunda afirmación, que es la que nos interesa. Si $`x^*`$
+es raíz de $p$, el eigenvector es la "torre" de potencias
+$`\mathbf{v} = (1, x^*, (x^*)^2, \ldots, (x^*)^{n-1})^T`$. En efecto,
+multiplicando:
+
+```math
+C \begin{pmatrix} 1 \\ x^* \\ \vdots \\ (x^*)^{n-2} \\ (x^*)^{n-1} \end{pmatrix}
+= \begin{pmatrix} x^* \\ (x^*)^2 \\ \vdots \\ (x^*)^{n-1} \\ -c_0 - c_1 x^* - \cdots - c_{n-1}(x^*)^{n-1} \end{pmatrix}
+= \begin{pmatrix} x^* \\ (x^*)^2 \\ \vdots \\ (x^*)^{n-1} \\ (x^*)^n \end{pmatrix}
+= x^* \begin{pmatrix} 1 \\ x^* \\ \vdots \\ (x^*)^{n-2} \\ (x^*)^{n-1} \end{pmatrix}.
+```
+
+En la primera igualdad cada uno de los primeros $n - 1$ renglones de
+$C$ "recorre" el vector un lugar hacia arriba, y el último es el
+producto punto con los coeficientes. En la segunda usamos que
+$`x^*`$ es raíz: $`p(x^*) = 0`$ quiere decir
+$`(x^*)^n = -c_0 - c_1 x^* - \cdots - c_{n-1}(x^*)^{n-1}`$. En la
+tercera sacamos $`x^*`$ como factor común. Así que $\mathbf{v}$ es
+eigenvector de $C$ con eigenvalor $`x^*`$.
+
+**Implementación.** `matriz_companera(c)` construye $C$ (dividiendo
+entre $`c_n`$), y `raices_companera(c, desplazamiento=s)` le aplica
+`metodo_qr` de la unidad 10. Recordemos sus condiciones: eigenvalores
+reales, con valores absolutos distintos y ninguno cero. Por eso, como
+en [`simulaciones/espines/`](../../simulaciones/espines/), se aplica a
+$C - sI$ y al final se suma $s$ a cada eigenvalor.
+
+**Resultados** (parte 3 de [`raices_polinomios.py`](raices_polinomios.py)),
+con $`P_9`$:
+
+- Con $`x^* = 0.96816024`$ y $`\mathbf{v} = (1, x^*, \ldots, (x^*)^8)`$,
+  $`\|C\mathbf{v} - x^*\mathbf{v}\| / \|\mathbf{v}\| \approx 10^{-16}`$:
+  la prueba de arriba funciona.
+- **Sin desplazamiento**, `metodo_qr` falla de dos maneras. Con
+  $`P_9`$, $`x^* = 0`$ es raíz, así que $C$ es singular y la
+  descomposición QR divide entre cero (`ZeroDivisionError`). Con
+  $`P_8`$, que no tiene la raíz cero, la diagonal de $`A^{(k)}`$ se
+  queda en ceros: las raíces vienen en pares $`\pm x^*`$, del mismo
+  valor absoluto, y el método QR no puede separarlas.
+- **Con $s = -2$**, las raíces de $C - sI$ quedan entre 1 y 3, todas
+  positivas y distintas, y los resultados coinciden con los de Newton
+  a $`3 \times 10^{-14}`$ (con `kmax = 1000`; con 500 iteraciones, solo
+  a $`4 \times 10^{-11}`$: las raíces desplazadas están juntas y el
+  método QR converge despacio).
+
+**Limitaciones.** Nuestro `metodo_qr` solo encuentra eigenvalores
+reales, así que con este método no podríamos haber encontrado las
+raíces complejas del Wilkinson perturbado. Y con el Wilkinson sin
+perturbar tampoco funciona: el último renglón de $C$ va de 210 a
+$`2.4 \times 10^{18}`$ en valor absoluto, y el método QR más sencillo
+(con Gram-Schmidt clásico, que ya vimos que pierde la ortogonalidad)
+da números sin sentido, como $`-1.2 \times 10^{8}`$ y
+$`1.1 \times 10^{8}`$, en lugar de $1, 2, \ldots, 20$. Los programas
+profesionales (por ejemplo, `numpy.roots`) usan este mismo método de la
+matriz compañera, pero con un método QR mucho más cuidadoso.
+
+**Para pensar.**
+
+- La matriz compañera también sirve para cualquier otro polinomio: úsala
+  para $`x^5 - 3x^4 + x^3 + 5x^2 - 6x + 2`$ (problema 5.19 de [1]).
+  ¿Tiene raíces múltiples? ¿Qué le pasa a `metodo_qr`?
+- La recurrencia de Bonnet se puede escribir como un problema de
+  eigenvalores de una matriz **tridiagonal simétrica** (después de un
+  cambio de escala), cuyos eigenvalores son las raíces de $`P_n`$, sin
+  necesitar aproximaciones iniciales ni coeficientes (problema 5.20 de
+  [1], parte del algoritmo de Golub-Welsch).
+- En lugar de deflación, se puede aplicar Newton a
+  $`u(x) = f(x)/(x - a)`$ para "suprimir" una raíz $a$ ya encontrada
+  (problema 5.11 de [1]). Pruébalo con nuestra ecuación de ejemplo,
+  suprimiendo $a = 1$.
+
 ## Contenido
 - [`motivacion.py`](motivacion.py): la ecuación de van der Waals para
   el metano, con una raíz (comparada con el gas ideal) y con tres
@@ -1706,6 +2133,13 @@ queden dentro del intervalo y de bisección cuando no (problema 5.7 de
   `cambio_relativo`, la iteración de punto fijo `punto_fijo`, el
   método de bisección `biseccion`, el método de Newton `newton`, el
   de la secante `secante` y el de Ridders `ridders`.
+- [`fiscomp/polinomios.py`](../../fiscomp/polinomios.py): la regla de
+  Horner `horner` (valor y derivada), `coeficientes_desde_raices`, la
+  división sintética `deflacion` y `raices_por_deflacion` (Newton con
+  números complejos); los polinomios de Legendre con la recurrencia
+  (`legendre`), sus raíces con Newton (`raices_legendre`) y sus
+  coeficientes (`coeficientes_legendre`); y la matriz compañera
+  (`matriz_companera`, `raices_companera`).
 - [`punto_fijo.py`](punto_fijo.py): la tabla de
   $`f(x) = e^{x - \sqrt{x}} - x`$ y de su derivada; el número de
   condición de las dos raíces, comparado con lo que se mueve la raíz
@@ -1760,6 +2194,26 @@ queden dentro del intervalo y de bisección cuando no (problema 5.7 de
 - [`graficar_ridders.gp`](graficar_ridders.gp): $f(x)$, $R(x)$ y la
   recta del primer paso de Ridders, con un acercamiento cerca de la
   raíz (después de correr `ridders.py`).
+- [`polinomios_mal_condicionados.py`](polinomios_mal_condicionados.py):
+  la raíz doble de $`x^2 - 4x + 4`$ y dos perturbaciones (raíces que
+  se separan o se vuelven complejas); el polinomio de Wilkinson con
+  coeficientes enteros exactos y cuáles cambian al guardarlos como
+  `float`; la cota del error al evaluar con Horner contra lo que da
+  Newton con deflación; y las raíces (complejas) del polinomio
+  perturbado. Guarda en `datos/` las raíces para la figura.
+- [`graficar_wilkinson.gp`](graficar_wilkinson.gp): las raíces del
+  polinomio de Wilkinson en el plano complejo, antes y después de la
+  perturbación (después de correr `polinomios_mal_condicionados.py`).
+- [`raices_polinomios.py`](raices_polinomios.py): las raíces de
+  $`P_9(x)`$ con Newton, con sus cotas y aproximaciones iniciales; la
+  comparación entre evaluar $`P_n`$ con la recurrencia o con los
+  coeficientes, para $n$ hasta 50; y la matriz compañera de $`P_9`$:
+  el eigenvector $`(1, x^*, \ldots, (x^*)^8)`$, el método QR sin
+  desplazamiento (falla) y con desplazamiento (funciona), y el
+  polinomio de Wilkinson (no funciona). Guarda en `datos/` los datos
+  de la figura.
+- [`graficar_legendre.gp`](graficar_legendre.gp): $`P_9(x)`$ y sus
+  raíces (después de correr `raices_polinomios.py`).
 
 Se corren desde la raíz del repositorio (con el `.venv` activado), por
 ejemplo `python3 unidades/11_ceros_y_minimos/motivacion.py`.

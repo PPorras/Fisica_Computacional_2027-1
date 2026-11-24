@@ -345,7 +345,8 @@ matriz de prueba de [1], `crear_prueba(4, 21)`, es de ese tipo.
 **¿Por qué no usar el polinomio característico?** En la sección "El
 problema de eigenvalores" vimos que los eigenvalores son las raíces de
 $|A - \lambda I| = 0$. Pero encontrar las raíces de un polinomio suele
-ser un problema **mal condicionado** (lo veremos en el capítulo 5),
+ser un problema **mal condicionado** (ver la sección "Ceros de
+polinomios" de la [unidad 11](../11_ceros_y_minimos/)),
 aunque el problema de eigenvalores original esté bien condicionado. El
 proyecto de espines ya se topó con otra limitación: barriendo
 $\lambda$ y buscando cambios de signo del determinante, un eigenvalor
