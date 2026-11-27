@@ -127,13 +127,23 @@ Los temas marcados como *(pendiente)* aún no se han visto en clase.
 - Ajuste no lineal por mínimos cuadrados
 - **Proyecto:** comprobar la ley de Stefan–Boltzmann
 
-### 7. Integrales *(pendiente)*
+### 7. Integrales
 
-- Métodos de Newton–Cotes (trapecio, Simpson)
-- Integración adaptativa y de Romberg
-- Cuadratura gaussiana
-- Monte Carlo
-- **Proyecto:** Monte Carlo cuántico variacional
+- Motivación: integrales en física (potencial de una varilla cargada,
+  Maxwell–Boltzmann, función de partición) —
+  [unidad 12](unidades/12_integrales/)
+- Métodos de Newton–Cotes: rectángulo, punto medio, trapecio y
+  Simpson, su análisis de error y la fórmula de Euler–Maclaurin —
+  [unidad 12](unidades/12_integrales/)
+- Integración adaptativa y de Romberg (extrapolación de Richardson) —
+  [unidad 12](unidades/12_integrales/)
+- Cuadratura de Gauss–Legendre y otras cuadraturas gaussianas —
+  [unidad 12](unidades/12_integrales/)
+- Complicaciones: funciones periódicas, singularidades, intervalos
+  infinitos e integrales en varias dimensiones —
+  [unidad 12](unidades/12_integrales/)
+- Monte Carlo *(pendiente)*
+- **Proyecto:** Monte Carlo cuántico variacional *(pendiente)*
 
 ### 8. Ecuaciones diferenciales *(pendiente)*
 
