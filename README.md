@@ -142,6 +142,9 @@ Los temas marcados como *(pendiente)* aún no se han visto en clase.
 - Complicaciones: funciones periódicas, singularidades, intervalos
   infinitos e integrales en varias dimensiones —
   [unidad 12](unidades/12_integrales/)
+- Práctica: [práctica 6](practicas/practica6/practica_06.md) (el
+  período del péndulo, la capacidad calorífica de Debye y el potencial
+  de una placa cargada)
 - Monte Carlo *(pendiente)*
 - **Proyecto:** Monte Carlo cuántico variacional *(pendiente)*
 
