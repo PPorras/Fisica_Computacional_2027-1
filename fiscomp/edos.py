@@ -115,8 +115,12 @@ def paso_euler_implicito(f, x: float, y: float, h: float, kmax: int = 50,
 
     para z = y_{j+1}. Aquí se usa el método de la secante
     (fiscomp/raices.py), empezando con z = y_j y con el paso de Euler
-    hacia adelante, que ya están cerca de la raíz. Solo funciona para
-    una ecuación (y es un float).
+    hacia adelante, que ya están cerca de la raíz (si f(x_j, y_j) = 0,
+    los dos son iguales y el segundo se cambia por y_j + h, porque la
+    secante necesita dos puntos distintos). Solo funciona para una
+    ecuación (y es un float). Si la raíz es exactamente cero, la
+    secante levanta ZeroDivisionError (por su criterio de paro
+    relativo).
 
     kmax, tol: los de secante. Si la secante no converge, levanta
     ArithmeticError.
@@ -128,6 +132,8 @@ def paso_euler_implicito(f, x: float, y: float, h: float, kmax: int = 50,
 
     z0 = y
     z1 = y + h * f(x, y)
+    if z1 == z0:
+        z1 = z0 + h
     if g(z1) == 0.0:
         # El paso explícito ya es la raíz (por ejemplo, si f = 0).
         return z1
