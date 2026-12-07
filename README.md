@@ -158,6 +158,8 @@ Los temas marcados como *(pendiente)* aún no se han visto en clase.
   error local y global, estabilidad, Runge–Kutta de segundo y cuarto
   orden, rigidez, paso adaptativo y sistemas de ecuaciones —
   [unidad 13](unidades/13_problemas_de_valor_inicial/)
+- Práctica: [práctica 7](practicas/practica7/practica_07.md)
+  (osciladores armónicos, el péndulo no lineal y depredador y presa)
 - Problemas de valores en la frontera *(pendiente)*
 - Problemas de eigenvalores *(pendiente)*
 - Ecuaciones diferenciales parciales *(pendiente)*
