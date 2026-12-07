@@ -148,13 +148,20 @@ Los temas marcados como *(pendiente)* aún no se han visto en clase.
 - Monte Carlo *(pendiente)*
 - **Proyecto:** Monte Carlo cuántico variacional *(pendiente)*
 
-### 8. Ecuaciones diferenciales *(pendiente)*
+### 8. Ecuaciones diferenciales
 
-- Problemas de valor inicial
-- Problemas de valores en la frontera
-- Problemas de eigenvalores
-- Ecuaciones diferenciales parciales
-- **Proyecto:** la ecuación de Poisson en dos dimensiones
+- Motivación: ecuaciones diferenciales en física (estructura estelar
+  con la ecuación TOV, proyectil con fricción del aire, ecuación de
+  Schrödinger) y los problemas a resolver —
+  [unidad 13](unidades/13_problemas_de_valor_inicial/)
+- Problemas de valor inicial: Euler hacia adelante y hacia atrás,
+  error local y global, estabilidad, Runge–Kutta de segundo y cuarto
+  orden, rigidez, paso adaptativo y sistemas de ecuaciones —
+  [unidad 13](unidades/13_problemas_de_valor_inicial/)
+- Problemas de valores en la frontera *(pendiente)*
+- Problemas de eigenvalores *(pendiente)*
+- Ecuaciones diferenciales parciales *(pendiente)*
+- **Proyecto:** la ecuación de Poisson en dos dimensiones *(pendiente)*
 
 ## Bibliografía
 
