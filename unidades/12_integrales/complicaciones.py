@@ -225,4 +225,4 @@ print("d dimensiones es O(y^(-p/d)) con y = n^d evaluaciones. Al duplicar y,")
 print("el error se divide entre 2^(p/d). Para Simpson (p = 4):")
 for d in (1, 2, 3, 10, 100):
     print(f"  d = {d:3d}: entre {2 ** (4 / d):.3f}")
-print(f"Monte Carlo (unidad siguiente): entre sqrt(2) = {raiz_cuadrada(2.0):.3f} para cualquier d.")
+print(f"Monte Carlo (unidad 14): entre sqrt(2) = {raiz_cuadrada(2.0):.3f} para cualquier d.")

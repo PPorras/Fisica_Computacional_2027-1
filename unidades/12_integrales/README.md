@@ -22,7 +22,7 @@
 - La mayor parte de este material se ha tomado de las secciones 7.1 a
   7.6 de [1]. El método de Monte Carlo (sección 7.7 de [1]) y el
   proyecto de Monte Carlo cuántico variacional (sección 7.8 de [1])
-  quedan para la siguiente unidad.
+  están en la [unidad 14](../14_monte_carlo/).
 
 ## Notación
 
@@ -112,8 +112,8 @@ Z = \int d^3 r_0\, d^3 r_1 \cdots d^3 r_{n-1}\, e^{-\beta V(\mathbf{r}_0, \mathb
 
 una integral en $3n$ dimensiones. Aquí fallan tanto el cálculo
 analítico como los métodos de esta unidad, salvo para $n$ muy chica;
-la solución (el método de Monte Carlo) es el tema de la siguiente
-unidad. Al final de esta veremos por qué.
+la solución (el método de Monte Carlo) es el tema de la
+[unidad 14](../14_monte_carlo/). Al final de esta veremos por qué.
 
 ## El problema a resolver
 
@@ -1575,7 +1575,7 @@ dimensiones, duplicar el esfuerzo casi no sirve de nada**: es la
 **maldición de la dimensión**. (Problema 7.38 de [1]: una integral en
 cinco dimensiones.)
 
-El método de Monte Carlo, tema de la siguiente unidad, tiene un error
+El método de Monte Carlo, tema de la [unidad 14](../14_monte_carlo/), tiene un error
 que baja como $`y^{-1/2}`$ **sin importar la dimensión**: al duplicar
 $y$ el error se divide entre $`\sqrt{2} \approx 1.41`$, también en
 cien dimensiones. Por eso en una o pocas dimensiones se usan los

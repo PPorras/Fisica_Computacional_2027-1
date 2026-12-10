@@ -145,8 +145,12 @@ Los temas marcados como *(pendiente)* aún no se han visto en clase.
 - Práctica: [práctica 6](practicas/practica6/practica_06.md) (el
   período del péndulo, la capacidad calorífica de Debye y el potencial
   de una placa cargada)
-- Monte Carlo *(pendiente)*
-- **Proyecto:** Monte Carlo cuántico variacional *(pendiente)*
+- Monte Carlo: números aleatorios, cuadratura de Monte Carlo y su
+  barra de error, muestreo por transformada inversa y por importancia,
+  Monte Carlo en muchas dimensiones y el algoritmo de Metropolis —
+  [unidad 14](unidades/14_monte_carlo/)
+- **Proyecto:** Monte Carlo cuántico variacional —
+  [`simulaciones/monte_carlo_variacional/`](simulaciones/monte_carlo_variacional/)
 
 ### 8. Ecuaciones diferenciales
 
